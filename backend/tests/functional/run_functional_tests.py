@@ -314,7 +314,8 @@ class FunctionalTestRunner:
         def about():
             return self.open('/about')
         def navigation():
-            for path in ('/', '/search', '/about', '/register'):
+            # Korak 6.2 po specifikaciji pricakuje tudi povezavo za prijavo (/login) v glavi.
+            for path in ('/', '/search', '/about', '/register', '/login'):
                 self.navigate_from_header(path)
             self.open('/about')
         def mobile():
@@ -334,7 +335,8 @@ class FunctionalTestRunner:
                 self.driver.execute_cdp_cmd('Emulation.clearDeviceMetricsOverride', {})
                 self.driver.set_window_size(1920, 1080)
         self.step(6, 1, 'Odpri O nas', 'Viden glavni naslov na /about', about)
-        self.step(6, 2, 'Klikni štiri navigacijske povezave', 'Vsaka odpre pravo pot z glavnim naslovom', navigation)
+        self.step(6, 2, 'Klikni pet navigacijskih povezav (vključno s /login)',
+                  'Vsaka odpre pravo pot z glavnim naslovom (Domov, Iskanje, O nas, Registracija, Prijava)', navigation)
         self.step(6, 3, 'Nastavi viewport 375 × 812', 'Pravilna velikost in brez vodoravnega preliva', mobile,
                   'ts06_03_mobile.png')
 
@@ -358,8 +360,8 @@ class FunctionalTestRunner:
             except StaleElementReferenceException:
                 return False
 
-        self.wait.until(click_link)
-        self.wait.until(page_ready)
+        self.wait.until(click_link, f"Manjka vidna navigacijska povezava v glavi: header a[href='{path}']")
+        self.wait.until(page_ready, f"Ciljna stran {path} se ni nalozila z vidnim glavnim naslovom h1")
 
     def generate_json_summary(self):
         statuses = {}

@@ -201,4 +201,75 @@ Pri prvotni oddaji je bila navedena pomoč Google Antigravity / Gemini. Pri tem 
 
 ## Dopolnitev: avtomatizacija v CI in preverjanje namerne napake
 
-Pregled CI zagona revizije `873ca89`, popravki avtomatizacije, kontrolirani prijavni preizkus in dokazi zaznave namerne napake so v [poročilu avtomatiziranega testiranja](20-avtomatizirano-funkcionalno-testiranje.md). Zgornji rezultati z dne 29. 10. 2026 ostajajo zgodovinski zapis.
+Pregled CI zagona revizije `873ca89`, popravki avtomatizacije, kontrolirani prijavni preizkus in dokazi zaznave namerne napake so v [poročilu avtomatiziranega testiranja](20-avtomatizirano-funkcionalno-testiranje.md) ter [CI poročilu](20-avtomatizirano-funkcionalno-testiranje-ci.md). Zgornji rezultati z dne 29. 10. 2026 ostajajo zgodovinski zapis.
+
+---
+
+## Dopolnitev 2: Poostritev TS-NIDIKO-06 (navigacija na `/login`), ponovitev in odprto odstopanje OBS-02 (24. 11. 2026)
+
+**Datum izvedbe:** 24. 11. 2026 (`run_id`: `20261124T115709455397+0100`, od `11:57:09.455352+01:00` do `11:57:51.255849+01:00`).
+
+**Podlaga:** commit `922ce2f5cf2ec611a1b51563be87a25b45b03feb` ter razširitev koraka 6.2 v [run_functional_tests.py](../backend/tests/functional/run_functional_tests.py).
+
+**Odgovorna oseba za dopolnitev TS-NIDIKO-06:** Mihajlo Dejanović.
+
+### 1. Namen spremembe in testno okolje
+
+Prvotna izvedba scenarija **TS-NIDIKO-06** (korak 6.2) je v specifikaciji pričakovala preverjanje povezav za *Domov, Iskanje, O nas in Prijava/Registracija*, vendar je izvorna koda poganjalnika v zanki preverjala le poti `('/', '/search', '/about', '/register')` in izpustila pot `/login`. Zaradi nadaljnjega upravljanja z napakami (Error management v orodju MantisBT) je bil korak 6.2 v `run_scenario_6` poostren tako, da iz navigacijske glave (`<header>`) zahteva tudi prehod na `/login`:
+
+- **Sprememba v `backend/tests/functional/run_functional_tests.py`:**
+  - v `run_scenario_6` je seznam navigacijskih poti razširjen na `('/', '/search', '/about', '/register', '/login')`;
+  - v `navigate_from_header` sta dodani jasni sporočili ob izteku čakanja (`Manjka vidna navigacijska povezava v glavi: header a[href='{path}']` ter preverjanje naslova `h1` na ciljni poti).
+- **Okolje in orodja:** Python `3.13.3`, Selenium `4.51.0`, Google Chrome `157.0.8103.79` (`--headless=new`, `1920×1080` in mobilni viewport `375×812`).
+- **Izbira lokalnega nabora (`run_local_suite.py`):** neposreden dostop lokalnega brezglavega Chroma do staging naslova `http://46.225.17.135` je sprožil samodejno nadgradnjo na HTTPS (`https://46.225.17.135/`), kjer strežnik nginx vrača `404 Not Found`. Zato je bil zagon izveden z orodjem `run_local_suite.py` nad dejansko kodo repozitorija: produkcijska gradnja frontenda (`http://localhost:5173`), FastAPI zaledje (`http://localhost:8008`), začasni Docker MongoDB kontejner ter lokalni nadomestek Supabase Auth (`http://localhost:54321`).
+- **Regresijsko preverjanje poganjalnika:** `python -m pytest backend/tests/functional/test_runner_regressions.py --confcutdir=backend/tests/functional -q` — **20/20 PASS** v `1.31 s`.
+
+### 2. Zbirni rezultati ponovitve (24. 11. 2026)
+
+| Scenarij | Odgovorna oseba | Koraki PASS / FAIL | Skupni čas (s) | Status |
+|---|---|---|---:|---|
+| TS-NIDIKO-01 | Tilen Kek | 5 / 0 | 5.92 | PASS |
+| TS-NIDIKO-02 | Tilen Kek | 5 / 0 | 3.33 | PASS |
+| TS-NIDIKO-03 | Tilen Kek | 4 / 0 | 2.36 | PASS |
+| TS-NIDIKO-04 | Mihajlo Dejanović | 3 / 0 | 3.00 | PASS |
+| TS-NIDIKO-05 | Mihajlo Dejanović | 3 / 0 | 1.75 | PASS |
+| TS-NIDIKO-06 | Mihajlo Dejanović | 2 / 1 | 22.52 | **FAIL** |
+| **Skupaj** | **Tilen Kek, Mihajlo Dejanović** | **22 / 1 (23 korakov)** | **38.88** | **5/6 PASS (izhod 1)** |
+
+Ker je osnovni zagon (`baseline`) v `run_local_suite.py` odkril realno napako in vrnil izhodno kodo `1` (`PASS 22; FAIL 1`), se nadaljnji korak mutacije v okviru iste skripte pričakovano ni sprožil. Dokazi zagona so shranjeni v ločeni mapi, ne da bi prepisali zgodovinskih posnetkov:
+
+- [Izvorni JSON zapisnik (24. 11. 2026)](assets/funkcionalno-testiranje/2026-11-24/baseline/test_execution_summary.json)
+- [JUnit XML poročilo (24. 11. 2026)](assets/funkcionalno-testiranje/2026-11-24/baseline/junit.xml)
+- [Dnevnik izvajanja (`baseline.log`)](assets/funkcionalno-testiranje/2026-11-24/baseline.log)
+
+### 3. Podroben zapisnik korakov posodobljenega scenarija TS-NIDIKO-06
+
+| Korak | Akcija | Pričakovani rezultat | Dejanski rezultat | Čas (s) | Status | Dokaz |
+|---|---|---|---|---:|---|---|
+| 6.1 | Odpri O nas | Viden glavni naslov na `/about`. | `Prilagodljiv razvoj digitalnih kompetenc.` | 0.73 | PASS | [Slika](assets/funkcionalno-testiranje/2026-11-24/baseline/ts06_01.png) |
+| 6.2 | Klikni pet navigacijskih povezav (vključno s `/login`) | Vsaka odpre pravo pot z glavnim naslovom (Domov, Iskanje, O nas, Registracija, Prijava). | `TimeoutException: Message: Manjka vidna navigacijska povezava v glavi: header a[href='/login']` | 21.44 | **FAIL** | [Slika napake](assets/funkcionalno-testiranje/2026-11-24/baseline/ts-06_02_fail.png), [HTML](assets/funkcionalno-testiranje/2026-11-24/baseline/ts-06_02_fail.html), [Dnevnik brskalnika](assets/funkcionalno-testiranje/2026-11-24/baseline/ts-06_02_fail_browser.json) |
+| 6.3 | Nastavi viewport 375 × 812 | Pravilna velikost in brez vodoravnega preliva. | `{'contentWidth': 375, 'height': 812, 'width': 375}` | 0.35 | PASS | [Slika](assets/funkcionalno-testiranje/2026-11-24/baseline/ts06_03_mobile.png) |
+
+*(Opomba: Vseh preostalih 20 korakov v scenarijih TS-NIDIKO-01 do TS-NIDIKO-05 je v tem zagonu uspelo brez napak, kar je zabeleženo v [test_execution_summary.json](assets/funkcionalno-testiranje/2026-11-24/baseline/test_execution_summary.json) in [junit.xml](assets/funkcionalno-testiranje/2026-11-24/baseline/junit.xml); v repozitoriju so kot slikovni dokazi shranjeni posnetki spremenjenega scenarija TS-NIDIKO-06.)*
+
+### 4. Analiza odkrite napake OBS-02 in podatki za upravljanje napak (MantisBT)
+
+Z pregledom izvorne kode v [Navbar.tsx](../frontend/src/components/layout/Navbar/Navbar.tsx) in dokazov ob padcu koraka 6.2 sta bila potrjena dva neposredna vzroka za **FAIL** v `TS-NIDIKO-06.2`:
+
+1. **Odsotnost povezave `/login` v navigacijski glavi (`Navbar.tsx`):** V vrsticah 151–158 (namizni pogled) in 222–230 (mobilni meni) se za neprijavljenega uporabnika izriše izključno povezava `<Link to="/register">Registracija</Link>`. Neposredne povezave za prijavo (`<Link to="/login">Prijava</Link>`) v komponenti `<header>` ni, zato jo mora obstoječi uporabnik iskati posredno prek registracijskega obrazca (drobna povezava *»Če imate račun? Prijava«* na dnu kartice `/register`).
+2. **Izginotje navigacijske glave na strani `/register`:** Kot prikazuje posnetek napake [ts-06_02_fail.png](assets/funkcionalno-testiranje/2026-11-24/baseline/ts-06_02_fail.png), stran `/register` ne vsebuje komponente `<Navbar>`, kar po kliku na *Registracija* uporabniku onemogoči nadaljnjo navigacijo prek glave (tudi če bi bil `/login` dodan v `Navbar`, ga s strani `/register` prek `<header>` ne bi bilo mogoče doseči).
+
+| Polje v MantisBT | Vrednost za vpis napake `OBS-02` |
+|---|---|
+| **Povezan testni scenarij** | `TS-NIDIKO-06` (korak `6.2`) |
+| **Ime napake (Summary)** | Manjkajoča povezava za prijavo (`/login`) v navigacijski glavi in odsotnost glave na `/register` |
+| **Klasifikacija (Category)** | `Funkcionalna pomanjkljivost` / `Nedoslednost` |
+| **Kritičnost (Severity)** | `major` (Srednji) |
+| **Trenutno stanje (Status)** | `Odprto (new / confirmed)` |
+| **Verzija (Product Version)** | `Frontend v0.0.0 / Backend v0.1.0 (commit 922ce2f)` |
+| **Brskalnik (Custom Field)** | `Google Chrome 157.0.8103.79 (Headless 1920×1080)` |
+| **Okolje / OS** | `Lokalni E2E (http://localhost:5173), Windows, Python 3.13.3, Selenium 4.51.0` |
+| **Zadolženi programer** | `Mihajlo Dejanović` (Frontend – `Navbar.tsx`) |
+| **Ponovljivost** | `always` (Vedno – 100 %) |
+| **Priporočen popravek** | V `Navbar.tsx` dodati gumb/povezavo `Prijava` (`/login`) poleg gumba `Registracija` (tako v namiznem kot mobilnem meniju) ter v `TS-NIDIKO-06.2` upoštevati vrnitev na stran z glavo pred naslednjim klikom ali dodati glavo/navigacijo nazaj. |
+| **Vpliv na CI/CD** | Dokler povezava `/login` ni dodana v `Navbar.tsx`, bo skupni funkcionalni test (`run_functional_tests.py` oz. `functional-tests.yml`) pričakovano vračal izhod `1` zaradi `TS-NIDIKO-06.2`. |
