@@ -245,6 +245,7 @@ Dodatna projektna dokumentacija je razdeljena po posameznih tematskih sklopih:
 - [Testiranje](docs/12-testiranje.md)
 - [Funkcionalni testni primeri in poročilo izvedbe](docs/16-porocilo-funkcionalno-testiranje.md)
 - [Avtomatizirano funkcionalno testiranje in CI/CD](docs/20-avtomatizirano-funkcionalno-testiranje-ci.md)
+- [Model kakovosti in specifikacija merjenja](docs/21-model-kakovosti.md)
 - [Nadaljnji razvoj](docs/13-nadaljnji-razvoj.md)
 
 

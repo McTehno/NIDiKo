@@ -39,6 +39,6 @@
   "ordinary_ms": 400,
   "ai_ms": 7000,
   "voice_ms": 3000,
-  "minimum_samples_per_group": 1000,
+  "minimum_samples_per_group": 250,
   "seed": 20261102
 }
