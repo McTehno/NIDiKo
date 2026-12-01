@@ -22,7 +22,12 @@ Model kakovosti temelji na ISO/IEC 25010:2023, izvedba presoje pa na okviru ISO/
 
 ## Izvedba presoje
 
-Testna koda, uporabljeni profil Locust in navodila za ponovitev so v [testnem sklopu za presojo kakovosti](../tests/quality_assessment/README.md).
+### Ponovitev testov
+
+1. Za funkcionalno pravilnost in vključujočnost pripravi lokalno kopijo ocenjevane revizije, začasno bazo MongoDB in Chrome. Zaženi `tests/quality_assessment/local_assessment.py` in v mapi `test-results/quality-assessment/` poišči zapisnika `funkcionalna-pravilnost.json` ter `tipkovnica.json`.
+2. Za časovno obnašanje uporabi namensko staging instanco in zaženi Locust s profilom `tests/quality_assessment/locust-profil.json`. Po zaključenem zagonu uporabi `tests/quality_assessment/oceni_cas.py` za izračun deleža pravočasnih oddaj.
+
+Celotni ukazi PowerShell, zahtevane nastavitve in izvorni rezultati za primerjavo so v [navodilih za ponovitev presoje](../tests/quality_assessment/README.md).
 
 ## Standardi in referenčni viri
 
